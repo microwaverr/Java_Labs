@@ -18,7 +18,7 @@ public class HotelDirector {
         luxury.withCity(defaultCity);
         luxury.withStars(5);
         luxury.withRoomCount(250);
-        luxury.withPricePerNight(350.0);
+        luxury.withPricePerNight(350);
         luxury.withPremiumSurchargePercent(10);
         
         return luxury.build();
@@ -35,11 +35,12 @@ public class HotelDirector {
         budget.withRoomCapacity(40);
         budget.withDiscountPercent(15);
         budget.withMinNightsForDiscount(3);
+        budget.withPricePerNight(35);
         
         return budget.build();
     }
 
-    public Hotel buildCustomHotel(String name, String city, int stars) {
+    public Hotel buildCustomHotel(String name, String city, int stars, int rooms, int price) {
         if (builder instanceof LuxuryHotelBuilder luxury) {
             luxury.reset();
             luxury.withName(name);

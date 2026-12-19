@@ -2,6 +2,7 @@ public class BudgetHotelBuilder extends HotelBuilder {
     private int roomCapacity;
     private double discountPercent;
     private int minNightsForDiscount;
+    private double pricePerNight;
 
     @Override
     public Hotel build() {
@@ -11,7 +12,7 @@ public class BudgetHotelBuilder extends HotelBuilder {
         hotel.setCity(city);
         hotel.setStars(stars);
         hotel.setRoomCount(roomCapacity);
-        hotel.setPricePerNight(100.0 / roomCapacity);
+        hotel.setPricePerNight(pricePerNight);
         return hotel;
     }
 
@@ -23,6 +24,7 @@ public class BudgetHotelBuilder extends HotelBuilder {
         roomCapacity = 0;
         discountPercent = 0;
         minNightsForDiscount = 0;
+        pricePerNight = 0;
     }
 
     @Override
@@ -31,7 +33,9 @@ public class BudgetHotelBuilder extends HotelBuilder {
             && city != null && !city.isBlank()
             && stars >= 1 && stars <= 3
             && roomCapacity > 0
-            && discountPercent >= 0 && discountPercent <= 100;
+            && discountPercent >= 0 
+            && discountPercent <= 100
+            && pricePerNight > 0;
     }
 
     public double calculateFinalPrice(double pricePerNight, int nights) {
@@ -54,6 +58,11 @@ public class BudgetHotelBuilder extends HotelBuilder {
 
     public BudgetHotelBuilder withMinNightsForDiscount(int n) {
         this.minNightsForDiscount = n;
+        return this;
+    }
+
+    public BudgetHotelBuilder withPricePerNight(double n) {
+        this.pricePerNight = n;
         return this;
     }
 }

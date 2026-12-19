@@ -38,6 +38,7 @@ public class Main {
         bb.withRoomCapacity(15);
         bb.withDiscountPercent(10);
         bb.withMinNightsForDiscount(7);
+        bb.withPricePerNight(300.0);
         
         Hotel small = bb.build();
         System.out.println(small.getFullDescription());
