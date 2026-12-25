@@ -1,68 +1,60 @@
-public class BudgetHotelBuilder extends HotelBuilder {
-    private int roomCapacity;
+public final class BudgetHotelBuilder extends HotelBuilder {
     private double discountPercent;
     private int minNightsForDiscount;
-    private double pricePerNight;
 
     @Override
-    public Hotel build() {
-        if (!validate()) throw new IllegalStateException("Invalid budget hotel configuration");
-        Hotel hotel = new Hotel();
-        hotel.setName(name);
-        hotel.setCity(city);
-        hotel.setStars(stars);
-        hotel.setRoomCount(roomCapacity);
-        hotel.setPricePerNight(pricePerNight);
-        return hotel;
+    public HotelType getType() {
+        return HotelType.BUDGET;
+    }
+
+    // Keeps the original method name as an alias for the common room-count step.
+    public BudgetHotelBuilder withRoomCapacity(int capacity) {
+        withRoomCount(capacity);
+        return this;
+    }
+
+    public BudgetHotelBuilder withDiscountPercent(double percent) {
+        discountPercent = percent;
+        return this;
+    }
+
+    public BudgetHotelBuilder withMinNightsForDiscount(int nights) {
+        minNightsForDiscount = nights;
+        return this;
     }
 
     @Override
-    public void reset() {
-        name = null;
-        city = null;
-        stars = 0;
-        roomCapacity = 0;
+    void applyDefaults() {
+        withStars(2);
+        withRoomCapacity(40);
+        withPricePerNight(35);
+        withDiscountPercent(15);
+        withMinNightsForDiscount(3);
+    }
+
+    @Override
+    protected boolean supportsStars(int stars) {
+        return stars <= 3;
+    }
+
+    @Override
+    protected boolean validateOptions() {
+        return Hotel.isValidDiscount(discountPercent, minNightsForDiscount);
+    }
+
+    @Override
+    protected double discountPercent() {
+        return discountPercent;
+    }
+
+    @Override
+    protected int minNightsForDiscount() {
+        return minNightsForDiscount;
+    }
+
+    @Override
+    protected void resetOptions() {
         discountPercent = 0;
         minNightsForDiscount = 0;
-        pricePerNight = 0;
-    }
-
-    @Override
-    public boolean validate() {
-        return name != null && !name.isBlank()
-            && city != null && !city.isBlank()
-            && stars >= 1 && stars <= 3
-            && roomCapacity > 0
-            && discountPercent >= 0 
-            && discountPercent <= 100
-            && pricePerNight > 0;
-    }
-
-    public double calculateFinalPrice(double pricePerNight, int nights) {
-        double total = pricePerNight * nights;
-        if (nights >= minNightsForDiscount) {
-            total *= (1 - discountPercent / 100.0);
-        }
-        return total;
-    }
-
-    public BudgetHotelBuilder withRoomCapacity(int c) {
-        this.roomCapacity = c;
-        return this;
-    }
-
-    public BudgetHotelBuilder withDiscountPercent(double d) {
-        this.discountPercent = d;
-        return this;
-    }
-
-    public BudgetHotelBuilder withMinNightsForDiscount(int n) {
-        this.minNightsForDiscount = n;
-        return this;
-    }
-
-    public BudgetHotelBuilder withPricePerNight(double n) {
-        this.pricePerNight = n;
-        return this;
     }
 }

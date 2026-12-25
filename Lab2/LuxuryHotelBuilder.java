@@ -1,56 +1,41 @@
-public class LuxuryHotelBuilder extends HotelBuilder {
-    private int roomCount;
-    private double pricePerNight;
+public final class LuxuryHotelBuilder extends HotelBuilder {
     private double premiumSurchargePercent;
 
     @Override
-    public Hotel build() {
-        if (!validate()) throw new IllegalStateException("Invalid luxury hotel configuration");
-        Hotel hotel = new Hotel();
-        hotel.setName(name);
-        hotel.setCity(city);
-        hotel.setStars(stars);
-        hotel.setRoomCount(roomCount);
-        hotel.setPricePerNight(pricePerNight * (1 + premiumSurchargePercent / 100.0));
-        return hotel;
+    public HotelType getType() {
+        return HotelType.LUXURY;
+    }
+
+    public LuxuryHotelBuilder withPremiumSurchargePercent(double percent) {
+        premiumSurchargePercent = percent;
+        return this;
     }
 
     @Override
-    public void reset() {
-        name = null;
-        city = null;
-        stars = 0;
-        roomCount = 0;
-        pricePerNight = 0;
+    void applyDefaults() {
+        withStars(5);
+        withRoomCount(250);
+        withPricePerNight(350);
+        withPremiumSurchargePercent(10);
+    }
+
+    @Override
+    protected boolean supportsStars(int stars) {
+        return stars >= 4;
+    }
+
+    @Override
+    protected boolean validateOptions() {
+        return Double.isFinite(premiumSurchargePercent) && premiumSurchargePercent >= 0;
+    }
+
+    @Override
+    protected double effectivePrice(double basePrice) {
+        return basePrice * (1 + premiumSurchargePercent / 100.0);
+    }
+
+    @Override
+    protected void resetOptions() {
         premiumSurchargePercent = 0;
-    }
-
-    @Override
-    public boolean validate() {
-        return name != null && !name.isBlank()
-            && city != null && !city.isBlank()
-            && stars >= 4
-            && roomCount > 0
-            && pricePerNight > 0;
-    }
-
-    public double calculateEstimatedRevenue(int nights) {
-        double price = pricePerNight * (1 + premiumSurchargePercent / 100.0);
-        return price * roomCount * nights;
-    }
-
-    public LuxuryHotelBuilder withRoomCount(int roomCount) {
-        this.roomCount = roomCount;
-        return this;
-    }
-
-    public LuxuryHotelBuilder withPricePerNight(double p) {
-        this.pricePerNight = p;
-        return this;
-    }
-
-    public LuxuryHotelBuilder withPremiumSurchargePercent(double p) {
-        this.premiumSurchargePercent = p;
-        return this;
     }
 }
