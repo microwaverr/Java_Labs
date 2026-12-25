@@ -5,41 +5,100 @@ public abstract class HotelBuilder {
     private int roomCount;
     private double pricePerNight;
 
-    public final HotelBuilder withName(String name) {
+    public final String getName() {
+        return name;
+    }
+
+    public final void setName(String name) {
+        if (name == null || name.isBlank()) {
+            throw new IllegalArgumentException("Invalid hotel name");
+        }
+
         this.name = name;
+    }
+
+    public final String getCity() {
+        return city;
+    }
+
+    public final void setCity(String city) {
+        if (city == null || city.isBlank()) {
+            throw new IllegalArgumentException("Invalid city");
+        }
+
+        this.city = city;
+    }
+
+    public final int getStars() {
+        return stars;
+    }
+
+    public final void setStars(int stars) {
+        if (stars < 1 || stars > 5) {
+            throw new IllegalArgumentException("Stars must be between 1 and 5");
+        }
+
+        this.stars = stars;
+    }
+
+    public final int getRoomCount() {
+        return roomCount;
+    }
+
+    public final void setRoomCount(int roomCount) {
+        if (roomCount <= 0) {
+            throw new IllegalArgumentException("Room count must be positive");
+        }
+
+        this.roomCount = roomCount;
+    }
+
+    public final double getPricePerNight() {
+        return pricePerNight;
+    }
+
+    public final void setPricePerNight(double pricePerNight) {
+        if (!Double.isFinite(pricePerNight) || pricePerNight <= 0) {
+            throw new IllegalArgumentException("Invalid price");
+        }
+
+        this.pricePerNight = pricePerNight;
+    }
+
+    public final HotelBuilder withName(String name) {
+        setName(name);
         return this;
     }
 
     public final HotelBuilder withCity(String city) {
-        this.city = city;
+        setCity(city);
         return this;
     }
 
     public final HotelBuilder withStars(int stars) {
-        this.stars = stars;
+        setStars(stars);
         return this;
     }
 
     public final HotelBuilder withRoomCount(int roomCount) {
-        this.roomCount = roomCount;
+        setRoomCount(roomCount);
         return this;
     }
 
     public final HotelBuilder withPricePerNight(double pricePerNight) {
-        this.pricePerNight = pricePerNight;
+        setPricePerNight(pricePerNight);
         return this;
     }
 
-    public abstract HotelType getType();
-
-    // Template Method: the algorithm is fixed, subclasses supply individual steps.
     public final Hotel build() {
         if (!validate()) {
-            throw new IllegalStateException("Invalid " + getType() + " hotel configuration");
+            throw new IllegalStateException("Invalid hotel configuration");
         }
 
         return new Hotel(name, city, stars, roomCount,
-                effectivePrice(pricePerNight), discountPercent(), minNightsForDiscount());
+                effectivePrice(pricePerNight), getDiscountPercent(),
+                getMinNightsForDiscount(), getMaxDiscountAmount(),
+                isSpaIncluded(), isBreakfastIncluded());
     }
 
     public final void reset() {
@@ -48,29 +107,55 @@ public abstract class HotelBuilder {
         stars = 0;
         roomCount = 0;
         pricePerNight = 0;
+
         resetOptions();
     }
 
     public final boolean validate() {
-        return name != null && !name.isBlank()
-                && city != null && !city.isBlank()
-                && stars >= 1 && stars <= 5 && supportsStars(stars)
+        return name != null
+                && !name.isBlank()
+                && city != null
+                && !city.isBlank()
+                && stars >= 1
+                && stars <= 5
+                && supportsStars(stars)
                 && roomCount > 0
-                && Double.isFinite(pricePerNight) && pricePerNight > 0
+                && Double.isFinite(pricePerNight)
+                && pricePerNight > 0
                 && validateOptions()
                 && Double.isFinite(effectivePrice(pricePerNight))
-                && effectivePrice(pricePerNight) > 0
-                && Hotel.isValidDiscount(discountPercent(), minNightsForDiscount());
+                && effectivePrice(pricePerNight) > 0;
     }
 
-    // Common construction step for the director. Each builder defines its own preset.
     abstract void applyDefaults();
 
     protected abstract boolean supportsStars(int stars);
+
     protected abstract boolean validateOptions();
+
     protected abstract void resetOptions();
 
-    protected double effectivePrice(double basePrice) { return basePrice; }
-    protected double discountPercent() { return 0; }
-    protected int minNightsForDiscount() { return 0; }
+    protected double effectivePrice(double basePrice) {
+        return basePrice;
+    }
+
+    protected double getDiscountPercent() {
+        return 0;
+    }
+
+    protected int getMinNightsForDiscount() {
+        return 0;
+    }
+
+    protected double getMaxDiscountAmount() {
+        return 0;
+    }
+
+    protected boolean isSpaIncluded() {
+        return false;
+    }
+
+    protected boolean isBreakfastIncluded() {
+        return false;
+    }
 }

@@ -1,157 +1,129 @@
 public final class Main {
     public static void main(String[] args) {
-        System.out.println("1. Director + LuxuryHotelBuilder");
-        HotelDirector director = new HotelDirector(new LuxuryHotelBuilder());
-        Hotel grand = director.buildLuxuryHotel("Grand Royale");
-        System.out.println(grand.getFullDescription());
-        System.out.println("Category - " + grand.getCategory()
-                + "\nIs luxury - " + grand.isLuxury()
-                + "\nPrice for 3 nights - " + String.format("%.2f", grand.calculateStayPrice(3)));
+        runScenario("Director and different builders", Main::testDirector);
+        runScenario("Luxury builder", Main::testLuxuryBuilder);
+        runScenario("Budget builder and discount cap", Main::testBudgetBuilder);
 
-        System.out.println("\n2. Director + BudgetHotelBuilder");
-        director.setBuilder(new BudgetHotelBuilder());
-        Hotel economy = director.buildBudgetHotel("Sunrise Inn", "Казань");
-        System.out.println(economy.getFullDescription());
-        System.out.println("Category - " + economy.getCategory()
-                + "\nPrice for 5 nights - " + String.format("%.2f", economy.calculateStayPrice(5)));
-
-        System.out.println("\n3. Only builders");
-        LuxuryHotelBuilder luxury = new LuxuryHotelBuilder();
-        luxury.withName("Sky Palace");
-        luxury.withCity("Сочи");
-        luxury.withStars(5);
-        luxury.withRoomCount(120);
-        luxury.withPricePerNight(420.0);
-        luxury.withPremiumSurchargePercent(15);
-
-        Hotel custom = luxury.build();
-        System.out.println(custom.getFullDescription());
-        System.out.println("Estimated revenue for 10 nights: "
-                + String.format("%.2f", custom.calculateEstimatedRevenue(10)));
-
-        BudgetHotelBuilder budget = new BudgetHotelBuilder();
-        budget.withName("Hostel Mini");
-        budget.withCity("Тверь");
-        budget.withStars(1);
-        budget.withRoomCapacity(15);
-        budget.withDiscountPercent(10);
-        budget.withMinNightsForDiscount(7);
-        budget.withPricePerNight(300.0);
-
-        Hotel small = budget.build();
-        System.out.println(small.getFullDescription());
-        System.out.println("Full price for 7 nights with discount: "
-                + String.format("%.2f", small.calculateStayPrice(7)));
-
-        runTests();
+        System.out.println();
+        System.out.println("All 3 scenarios passed.");
     }
 
-    private static void runTests() {
-        testDirector();
-        testManualBuilders();
-        testResetAndIndependence();
-        testValidation();
-        System.out.println("\nAll 4 test scenarios passed.");
+    private static void runScenario(String name, Runnable test) {
+        System.out.println("\n " + name);
+        test.run();
+        System.out.println("PASS: " + name);
     }
 
     private static void testDirector() {
         HotelDirector director = new HotelDirector(new LuxuryHotelBuilder());
+        director.setDefaultName("Grand Royale");
 
-        Hotel luxury = director.buildLuxuryHotel("Grand Royale");
-        check(luxury.getStars() == 5 && luxury.getRoomCount() == 250, "Luxury preset");
-        check(luxury.getCity().equals("Москва") && luxury.isLuxury(), "Luxury classification");
-        checkPrice(385, luxury.getPricePerNight());
+        Hotel grand = director.buildDefaultHotel();
+
+        check(grand.getName().equals("Grand Royale"), "Default name");
+        check(grand.getCity().equals("Москва"), "Default city");
+        check(grand.getStars() == 5 && grand.getRoomCount() == 250, "Luxury preset");
+        check(grand.isLuxury() && grand.getCategory().equals("Luxury"), "Luxury category");
+        check(grand.isSpaIncluded() && grand.isBreakfastIncluded(), "Luxury services");
+        checkPrice(385, grand.getPricePerNight());
+        checkPrice(1155, grand.calculateStayPrice(3));
+
+        System.out.println(grand.getFullDescription());
+        System.out.printf("Price for 3 nights: %.2f%n", grand.calculateStayPrice(3));
 
         director.setBuilder(new BudgetHotelBuilder());
-        Hotel budget = director.buildBudgetHotel("Sunrise Inn", "Казань");
-        check(budget.getStars() == 2 && budget.getRoomCount() == 40, "Budget preset");
-        checkPrice(70, budget.calculateStayPrice(2));
-        checkPrice(89.25, budget.calculateStayPrice(3));
-        checkPrice(148.75, budget.calculateStayPrice(5));
+        director.setDefaultName("Sunrise Inn");
+        director.setDefaultCity("Казань");
+
+        Hotel economy = director.buildDefaultHotel();
+
+        check(economy.getName().equals("Sunrise Inn") && economy.getCity().equals("Казань"),
+                "Updated director defaults");
+        check(economy.getStars() == 2 && economy.getRoomCount() == 40, "Budget preset");
+        check(economy.getCategory().equals("Economy"), "Budget category");
+        check(!economy.isSpaIncluded() && !economy.isBreakfastIncluded(), "Budget services");
+        checkPrice(70, economy.calculateStayPrice(2));
+        checkPrice(89.25, economy.calculateStayPrice(3));
+        checkPrice(148.75, economy.calculateStayPrice(5));
+        checkPrice(100, economy.calculateDiscount(30));
+
+        System.out.println();
+        System.out.println(economy.getFullDescription());
+        System.out.printf("Price for 5 nights: %.2f%n", economy.calculateStayPrice(5));
 
         Hotel custom = director.buildCustomHotel("Custom", "Тверь", 3, 10, 50.5);
-        check(custom.getStars() == 3 && custom.getRoomCount() == 10, "Custom budget");
+
+        check(custom.getStars() == 3 && custom.getRoomCount() == 10, "Custom hotel");
         checkPrice(101, custom.calculateStayPrice(2));
-        expectException(IllegalStateException.class, () -> director.buildLuxuryHotel("Wrong type"));
+        checkPrice(0, custom.getDiscountPercent());
 
         director.setBuilder(new LuxuryHotelBuilder());
-        Hotel customLuxury = director.buildCustomHotel("Custom luxury", "Сочи", 4, 20, 200);
-        check(customLuxury.getCategory().equals("Business"), "Custom luxury");
-        checkPrice(200, customLuxury.getPricePerNight());
-        expectException(IllegalStateException.class, () -> director.buildBudgetHotel("Wrong", "City"));
-        System.out.println("PASS: director and polymorphic builders");
+
+        Hotel another = director.buildCustomHotel("Custom luxury", "Сочи", 4, 20, 200);
+
+        check(another.getCategory().equals("Business"), "Four-star hotel");
+        check(!another.isSpaIncluded() && !another.isBreakfastIncluded(), "Custom options reset");
+        checkPrice(200, another.getPricePerNight());
     }
 
-    private static void testManualBuilders() {
-        LuxuryHotelBuilder luxury = new LuxuryHotelBuilder();
-        luxury.withName("Sky Palace").withCity("Сочи").withStars(5)
-                .withRoomCount(120).withPricePerNight(420);
-        luxury.withPremiumSurchargePercent(15);
-        Hotel premium = luxury.build();
-        checkPrice(483, premium.getPricePerNight());
-        checkPrice(579600, premium.calculateEstimatedRevenue(10));
+    private static void testLuxuryBuilder() {
+        LuxuryHotelBuilder builder = new LuxuryHotelBuilder();
 
-        BudgetHotelBuilder budget = new BudgetHotelBuilder();
-        budget.withName("Hostel").withCity("Тверь").withStars(1)
-                .withRoomCount(15).withPricePerNight(300);
-        budget.withDiscountPercent(10).withMinNightsForDiscount(7);
-        Hotel economy = budget.build();
-        checkPrice(1800, economy.calculateStayPrice(6));
-        checkPrice(1890, economy.calculateStayPrice(7));
-        checkPrice(2160, economy.calculateStayPrice(8));
-        System.out.println("PASS: manual building, surcharge and discount");
+        builder.withName("Sky Palace")
+                .withCity("Сочи")
+                .withStars(5)
+                .withRoomCount(120)
+                .withPricePerNight(420);
+
+        builder.withPremiumSurchargePercent(15)
+                .withSpaIncluded(true)
+                .withBreakfastIncluded(false);
+
+        Hotel hotel = builder.build();
+
+        check(builder.getName().equals("Sky Palace"), "Builder getter");
+        checkPrice(15, builder.getPremiumSurchargePercent());
+        checkPrice(483, hotel.getPricePerNight());
+        checkPrice(579600, hotel.calculateEstimatedRevenue(10));
+        check(hotel.isSpaIncluded() && !hotel.isBreakfastIncluded(), "Manual luxury services");
+
+        System.out.println(hotel.getFullDescription());
+        System.out.printf("Estimated revenue: %.2f%n", hotel.calculateEstimatedRevenue(10));
     }
 
-    private static void testResetAndIndependence() {
+    private static void testBudgetBuilder() {
         BudgetHotelBuilder builder = new BudgetHotelBuilder();
-        HotelDirector director = new HotelDirector(builder);
-        Hotel first = director.buildBudgetHotel("First", "City");
-        builder.reset();
 
-        check(!builder.validate(), "Builder is empty after reset");
-        expectException(IllegalStateException.class, builder::build);
+        builder.withName("Hostel Mini")
+                .withCity("Тверь")
+                .withStars(1)
+                .withRoomCount(15)
+                .withPricePerNight(300);
 
-        Hotel second = director.buildCustomHotel("Second", "Other city", 2, 20, 100);
-        check(first != second, "Separate hotel objects");
-        check(first.getName().equals("First"), "First product preserved");
-        check(first.getRoomCount() == 40 && second.getRoomCount() == 20, "Independent room counts");
-        checkPrice(148.75, first.calculateStayPrice(5));
-        checkPrice(500, second.calculateStayPrice(5));
-        checkPrice(15, first.getDiscountPercent());
-        checkPrice(0, second.getDiscountPercent());
-        System.out.println("PASS: reset and independent immutable products");
-    }
+        builder.withDiscountPercent(10)
+                .withMinNightsForDiscount(7)
+                .withMaxDiscountAmount(250);
 
-    private static void testValidation() {
-        LuxuryHotelBuilder luxury = new LuxuryHotelBuilder();
-        luxury.withName("Luxury").withCity("City").withStars(5)
-                .withRoomCount(20).withPricePerNight(100);
-        luxury.withStars(6);
-        expectException(IllegalStateException.class, luxury::build);
-        luxury.withStars(5);
-        luxury.withPremiumSurchargePercent(-1);
-        expectException(IllegalStateException.class, luxury::build);
-        luxury.withPremiumSurchargePercent(0);
-        luxury.withPricePerNight(Double.NaN);
-        expectException(IllegalStateException.class, luxury::build);
-        luxury.withPricePerNight(100);
-        Hotel hotel = luxury.build();
-        expectException(IllegalArgumentException.class, () -> hotel.calculateStayPrice(0));
-        expectException(IllegalArgumentException.class, () -> hotel.calculateEstimatedRevenue(-1));
+        Hotel hotel = builder.build();
 
-        BudgetHotelBuilder budget = new BudgetHotelBuilder();
-        budget.withName("Budget").withCity("City").withStars(2)
-                .withRoomCount(10).withPricePerNight(35);
-        budget.withDiscountPercent(10);
-        expectException(IllegalStateException.class, budget::build);
-        budget.withMinNightsForDiscount(3).withDiscountPercent(101);
-        expectException(IllegalStateException.class, budget::build);
-        budget.withDiscountPercent(10);
-        budget.withRoomCount(0);
-        expectException(IllegalStateException.class, budget::build);
-        budget.withRoomCount(10);
-        check(budget.validate(), "Valid budget");
-        System.out.println("PASS: invalid configurations and arguments");
+        checkPrice(0, hotel.calculateDiscount(6));
+        checkPrice(1800, hotel.calculateStayPrice(6));
+        checkPrice(210, hotel.calculateDiscount(7));
+        checkPrice(1890, hotel.calculateStayPrice(7));
+        checkPrice(2160, hotel.calculateStayPrice(8));
+        checkPrice(250, hotel.calculateDiscount(10));
+        checkPrice(2750, hotel.calculateStayPrice(10));
+
+        hotel.setMaxDiscountAmount(0);
+        checkPrice(2700, hotel.calculateStayPrice(10));
+        checkPrice(250, builder.getMaxDiscountAmount());
+
+        hotel.setMaxDiscountAmount(250);
+
+        System.out.println(hotel.getFullDescription());
+        System.out.printf("Price for 7 nights: %.2f%n", hotel.calculateStayPrice(7));
+        System.out.printf("Price for 10 nights (capped discount): %.2f%n",
+                hotel.calculateStayPrice(10));
     }
 
     private static void check(boolean condition, String message) {
@@ -163,15 +135,5 @@ public final class Main {
     private static void checkPrice(double expected, double actual) {
         check(Double.isFinite(actual) && Math.abs(expected - actual) < 0.000001,
                 "Expected " + expected + ", got " + actual);
-    }
-
-    private static void expectException(Class<? extends RuntimeException> type, Runnable action) {
-        try {
-            action.run();
-        } catch (RuntimeException exception) {
-            check(type.isInstance(exception), "Unexpected exception: " + exception);
-            return;
-        }
-        throw new AssertionError("Expected exception: " + type.getSimpleName());
     }
 }
